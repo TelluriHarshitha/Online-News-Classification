@@ -1,0 +1,401 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online News Article Classification | Naive Bayes ML System</title>
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #05070f;
+            --card-bg: #111827;
+            --text: #e2e8f0;
+            --text-light: #94a3b8;
+            --primary: #a78bfa;
+            --primary-dark: #7c3aed;
+            --accent: #22d3ee;
+            --accent2: #f472b6;
+            --glow: rgba(167, 139, 250, 0.4);
+            --shadow: 0 10px 40px rgba(0,0,0,0.7);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+        }
+
+        /* Hero background overlay image (blurred) */
+        .hero-bg-overlay {
+            position: absolute;
+            inset: 0;
+            background: url('https://diplo-media.s3.eu-central-1.amazonaws.com/2023/10/digital-tablet-with-blank-screen-near-business-newspapers-with-articles-on-white-1024x683.jpg') center/cover no-repeat;
+            opacity: 0.12;
+            filter: blur(8px);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .navbar {
+            background: rgba(17, 24, 39, 0.8);
+            backdrop-filter: blur(16px);
+            padding: 1.3rem 0;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.1rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-decoration: none;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 2.2rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            color: var(--text-light);
+            text-decoration: none;
+            font-weight: 600;
+            padding: 0.7rem 1.5rem;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            color: white;
+            background: rgba(167, 139, 250, 0.18);
+            box-shadow: 0 0 25px rgba(167, 139, 250, 0.35);
+        }
+
+        .nav-btn.active {
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            color: white;
+            box-shadow: 0 0 30px var(--glow);
+        }
+
+        .menu-toggle {
+            display: none;
+            font-size: 1.9rem;
+            color: var(--primary);
+            cursor: pointer;
+        }
+
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 0 2.5rem;
+            max-width: 1600px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .hero-content {
+            flex: 1;
+            padding-right: 4rem;
+            text-align: left;
+            z-index: 2;
+        }
+
+        .hero-image-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+        }
+
+        .hero h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 5.2rem;
+            margin-bottom: 1.6rem;
+            background: linear-gradient(90deg, var(--primary), var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 900;
+            text-shadow: 0 0 50px var(--glow);
+        }
+
+        .hero p {
+            font-size: 1.45rem;
+            max-width: 700px;
+            color: var(--text-light);
+            margin-bottom: 3rem;
+        }
+
+        .hero img.main-hero-img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 24px;
+            box-shadow: var(--shadow), 0 0 60px rgba(167, 139, 250, 0.35);
+            border: 1px solid rgba(167, 139, 250, 0.2);
+        }
+
+        .hero-btn {
+            padding: 1.2rem 3.2rem;
+            border-radius: 60px;
+            font-weight: 700;
+            text-decoration: none;
+            font-size: 1.2rem;
+            transition: all 0.4s ease;
+            box-shadow: 0 0 35px rgba(0,0,0,0.6);
+            margin-right: 1.5rem;
+        }
+
+        .hero-btn-primary { background: linear-gradient(90deg, var(--primary), var(--accent)); color: white; }
+        .hero-btn-outline { background: transparent; color: var(--primary); border: 2.5px solid var(--primary); }
+
+        .hero-btn-primary:hover { transform: translateY(-8px); box-shadow: 0 0 60px rgba(167, 139, 250, 0.7); }
+        .hero-btn-outline:hover { background: linear-gradient(90deg, var(--primary), var(--accent)); color: white; border-color: transparent; transform: translateY(-8px); }
+
+        .about {
+            padding: 160px 2.5rem;
+            background: var(--card-bg);
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 4.2rem;
+            margin-bottom: 5rem;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+        }
+
+        .about-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5.5rem;
+            align-items: start;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .about-images {
+            display: flex;
+            flex-direction: column;
+            gap: 2.5rem;
+        }
+
+        .about-images img {
+            width: 100%;
+            border-radius: 16px;
+            box-shadow: var(--shadow), 0 0 30px rgba(167, 139, 250, 0.25);
+            border: 1px solid rgba(167, 139, 250, 0.15);
+        }
+
+        footer {
+            background: linear-gradient(135deg, #4c1d95, #6d28d9, #0ea5e9);
+            color: white;
+            padding: 5.5rem 2.5rem;
+            text-align: center;
+        }
+
+        @media (max-width: 992px) {
+            .hero { flex-direction: column; text-align: center; padding-top: 120px; }
+            .hero-content { padding-right: 0; margin-bottom: 3rem; }
+            .hero h1 { font-size: 4.2rem; }
+            .about-content { grid-template-columns: 1fr; }
+            .about-images { margin-top: 3rem; }
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 3.6rem; }
+            .menu-toggle { display: block; }
+            .nav-menu {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                width: 100%;
+                background: var(--card-bg);
+                flex-direction: column;
+                padding: 2rem 0;
+                display: none;
+            }
+            .nav-menu.active { display: flex; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="content-wrapper">
+
+        <nav class="navbar">
+            <div class="nav-container">
+                <a href="/" class="nav-logo"><i class="fas fa-newspaper"></i> News Article Classifier</a>
+                <div class="menu-toggle" id="mobileMenu"><i class="fas fa-bars"></i></div>
+                <div class="nav-menu" id="navMenu">
+                    <a href="/" class="nav-btn active">Home</a>
+                    <a href="userLoginForm" class="nav-btn">Users</a>
+                    <a href="adminLoginForm" class="nav-btn">Admin</a>
+                    <a href="userRegisterForm" class="nav-btn">Register</a>
+                </div>
+            </div>
+        </nav>
+<br><br><br><br>
+        <section class="hero">
+            <div class="hero-bg-overlay"></div>
+
+            <div class="hero-content">
+                <h1> News Classification</h1>
+                <p>Naive Bayes ML system using TF-IDF + MultinomialNB — automatic categorization of online news articles with <strong class="highlight">Good accuracy</strong></p>
+
+                <div style="margin-top: 2.5rem;">
+                    <a href="#demo" class="hero-btn hero-btn-primary">Try Demo</a>
+                    <a href="#about" class="hero-btn hero-btn-outline">Learn More</a>
+                </div>
+            </div>
+
+            <div class="hero-image-container">
+                <img class="main-hero-img" src="https://thumbs.dreamstime.com/b/digital-tablet-news-article-screen-modern-technology-reading-close-up-view-electronic-newspaper-blurred-background-396465572.jpg" alt="Digital tablet displaying news article - modern electronic newspaper">
+            </div>
+        </section>
+
+        <section class="about" id="about">
+            <div class="about-content">
+                <div class="about-text">
+                    <h2>About The ML System</h2>
+                    <h3>Intelligent News Organization</h3>
+                    <p>This machine learning project leverages the efficient <span class="highlight">Naive Bayes</span> classifier (MultinomialNB + Laplace smoothing) combined with TF-IDF vectorization to classify news articles into categories such as Politics, Technology, Sports, Business, Entertainment, Health, and Science.</p>
+                    <p>Built with careful preprocessing and trained on diverse real-world datasets, it delivers consistent <strong class="highlight">91% accuracy</strong> — fast inference, low memory footprint, and strong interpretability.</p>
+                    <p>Perfect for news aggregators, content platforms, media monitoring, and automated tagging pipelines.</p>
+                </div>
+
+                <div class="about-images">
+                    <img src="https://diplo-media.s3.eu-central-1.amazonaws.com/2023/10/digital-tablet-with-blank-screen-near-business-newspapers-with-articles-on-white-1024x683.jpg" alt="Tablet on stack of newspapers - digital vs print news transition">
+                    <img src="https://npr.brightspotcdn.com/dims4/default/de624f5/2147483647/strip/true/crop/767x553+0+0/resize/880x634!/quality/90/?url=https%3A%2F%2Fopb-opb-prod.cdn.arcpublishing.com%2Fresizer%2Fv2%2FTPGUMSNJ45A2RHT7GNXZIJY3T4.jpg%3Fauth%3D8891639b8e9c97f24c4084501b171f7792505289ceb7eb74e2b06e7443ab702b%26width%3D767" alt="Digital news interface on screen - modern journalism dashboard">
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p>© 2026 Online News Article Classification System • Powered by Naive Bayes & Python</p>
+        </footer>
+
+    </div>
+
+    <script>
+        // Mobile menu toggle
+        document.getElementById('mobileMenu').addEventListener('click', function() {
+            document.getElementById('navMenu').classList.toggle('active');
+            this.innerHTML = document.getElementById('navMenu').classList.contains('active') 
+                ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>';
+        });
+
+        // Smooth scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    window.scrollTo({ top: target.offsetTop - 80, behavior: 'smooth' });
+                }
+            });
+        });
+
+        // 3D Particles background (kept as is)
+        const canvas = document.getElementById('bg-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x05070f);
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 30;
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 1800;
+        const posArray = new Float32Array(particlesCount * 3);
+        for(let i = 0; i < particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 60;
+        }
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+        const material = new THREE.PointsMaterial({
+            size: 0.12,
+            color: 0xa78bfa,
+            transparent: true,
+            opacity: 0.7,
+            blending: THREE.AdditiveBlending
+        });
+
+        const particlesMesh = new THREE.Points(particlesGeometry, material);
+        scene.add(particlesMesh);
+
+        let mouseX = 0, mouseY = 0;
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            particlesMesh.rotation.x += 0.0003;
+            particlesMesh.rotation.y += 0.0005;
+            particlesMesh.rotation.y += mouseX * 0.0008;
+            particlesMesh.rotation.x += mouseY * 0.0006;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
