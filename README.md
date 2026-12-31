@@ -46,7 +46,7 @@ This project presents an intelligent and automated framework for online news art
 1. Clone the repository
 
 ```bash
-git clone https://github.com/BhargaviAlla15/An-Automated-Framework-for-Online-News-Article-Classification.git
+git clone https://github.com/telluriharshitha/An-Automated-Framework-for-Online-News-Article-Classification.git
 ```
 
 2. Open the project
